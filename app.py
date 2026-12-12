@@ -3,6 +3,8 @@ import streamlit as st
 import pandas as pd
 import joblib
 import time
+import sys
+import importlib.util
 from pathlib import Path
 
 # ==================================================
@@ -158,13 +160,12 @@ try:
     if isinstance(bundle, dict):
 
         model = bundle.get("model")
+        metadata = bundle
 
         if model is None:
             raise ValueError(
                 "Model tidak ditemukan dalam file bundle."
             )
-
-        metadata = bundle
 
     else:
 
@@ -185,7 +186,6 @@ try:
     if data.empty:
         raise ValueError("Dataset kosong.")
 
-    # Memastikan kolom dataset berbentuk angka
     for col in REQUIRED_COLUMNS:
 
         data[col] = pd.to_numeric(
@@ -289,16 +289,10 @@ if menu == "🏠 Beranda":
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.metric(
-            "👨‍🎓 Jumlah Mahasiswa",
-            len(data)
-        )
+        st.metric("👨‍🎓 Jumlah Mahasiswa", len(data))
 
     with col2:
-        st.metric(
-            "📚 Jumlah Fitur",
-            len(FEATURES)
-        )
+        st.metric("📚 Jumlah Fitur", len(FEATURES))
 
     with col3:
         st.metric(
@@ -393,34 +387,22 @@ elif menu == "🔍 Prediksi":
 
             ips1 = st.number_input(
                 "IPS Semester 1",
-                min_value=0.0,
-                max_value=4.0,
-                value=3.0,
-                step=0.01
+                0.0, 4.0, 3.0, 0.01
             )
 
             ips2 = st.number_input(
                 "IPS Semester 2",
-                min_value=0.0,
-                max_value=4.0,
-                value=3.0,
-                step=0.01
+                0.0, 4.0, 3.0, 0.01
             )
 
             ips3 = st.number_input(
                 "IPS Semester 3",
-                min_value=0.0,
-                max_value=4.0,
-                value=3.0,
-                step=0.01
+                0.0, 4.0, 3.0, 0.01
             )
 
             ips4 = st.number_input(
                 "IPS Semester 4",
-                min_value=0.0,
-                max_value=4.0,
-                value=3.0,
-                step=0.01
+                0.0, 4.0, 3.0, 0.01
             )
 
         with col2:
@@ -472,9 +454,7 @@ elif menu == "🔍 Prediksi":
 
                 hasil = model.predict(input_data)[0]
 
-                elapsed = (
-                    time.perf_counter() - start
-                )
+                elapsed = time.perf_counter() - start
 
                 probabilitas = None
 
@@ -500,9 +480,7 @@ elif menu == "🔍 Prediksi":
 
                 if probabilitas is not None:
 
-                    confidence = (
-                        max(probabilitas) * 100
-                    )
+                    confidence = max(probabilitas) * 100
 
                     st.metric(
                         "Skor Keyakinan Model",
@@ -536,17 +514,14 @@ elif menu == "🔍 Prediksi":
                     "bukan jaminan kebenaran prediksi."
                 )
 
-                st.subheader(
-                    "📊 Probabilitas Prediksi"
-                )
+                st.subheader("📊 Probabilitas Prediksi")
 
                 hasil_prob = pd.DataFrame({
                     "Tahun Kelulusan": [
                         str(tahun) for tahun in classes
                     ],
                     "Probabilitas (%)": [
-                        float(p) * 100
-                        for p in probabilitas
+                        float(p) * 100 for p in probabilitas
                     ]
                 })
 
@@ -561,10 +536,7 @@ elif menu == "🔍 Prediksi":
                     use_container_width=True
                 )
 
-            # Menyimpan riwayat prediksi
-
             if "history" not in st.session_state:
-
                 st.session_state.history = []
 
             st.session_state.history.append({
@@ -596,8 +568,6 @@ elif menu == "🔍 Prediksi":
             st.error(
                 f"Prediksi gagal diproses: {error}"
             )
-
-    # Riwayat prediksi
 
     if st.session_state.get("history"):
 
@@ -663,9 +633,7 @@ elif menu == "📊 Analisis Data":
 
     st.subheader("📥 Download Dataset Utama")
 
-    csv = data.to_csv(
-        index=False
-    ).encode("utf-8")
+    csv = data.to_csv(index=False).encode("utf-8")
 
     st.download_button(
         "Download Dataset CSV",
@@ -674,15 +642,9 @@ elif menu == "📊 Analisis Data":
         mime="text/csv"
     )
 
-    # Upload dataset
-
     st.markdown("---")
 
     st.header("📂 Upload Dataset Mahasiswa")
-
-    st.write(
-        "Unggah dataset mahasiswa dalam format CSV."
-    )
 
     uploaded_file = st.file_uploader(
         "Pilih file dataset CSV",
@@ -694,9 +656,7 @@ elif menu == "📊 Analisis Data":
 
         try:
 
-            uploaded_data = pd.read_csv(
-                uploaded_file
-            )
+            uploaded_data = pd.read_csv(uploaded_file)
 
             missing_columns = [
                 col for col in REQUIRED_COLUMNS
@@ -705,9 +665,7 @@ elif menu == "📊 Analisis Data":
 
             if uploaded_data.empty:
 
-                st.warning(
-                    "Dataset masih kosong."
-                )
+                st.warning("Dataset masih kosong.")
 
             elif missing_columns:
 
@@ -754,28 +712,23 @@ elif menu == "📊 Analisis Data":
 
                 else:
 
-                    st.success(
-                        "Dataset berhasil diunggah!"
-                    )
+                    st.success("Dataset berhasil diunggah!")
 
                     col1, col2, col3 = st.columns(3)
 
                     with col1:
-
                         st.metric(
                             "Jumlah Data",
                             len(uploaded_data)
                         )
 
                     with col2:
-
                         st.metric(
                             "Jumlah Fitur",
                             len(FEATURES)
                         )
 
                     with col3:
-
                         st.metric(
                             "Kategori Kelulusan",
                             uploaded_data[
@@ -803,9 +756,7 @@ elif menu == "📊 Analisis Data":
 
                     with col1:
 
-                        st.write(
-                            "Distribusi Tahun Kelulusan"
-                        )
+                        st.write("Distribusi Tahun Kelulusan")
 
                         st.bar_chart(
                             uploaded_data[
@@ -830,9 +781,7 @@ elif menu == "📊 Analisis Data":
 
                         st.bar_chart(rata_ips_upload)
 
-                    st.subheader(
-                        "Rata-rata Kehadiran"
-                    )
+                    st.subheader("Rata-rata Kehadiran")
 
                     rata_hadir_upload = (
                         uploaded_data[ATTENDANCE_COLUMNS].mean()
@@ -848,10 +797,6 @@ elif menu == "📊 Analisis Data":
                     st.bar_chart(rata_hadir_upload)
 
                     st.markdown("---")
-
-                    st.subheader(
-                        "📥 Download Dataset Upload"
-                    )
 
                     csv_upload = uploaded_data.to_csv(
                         index=False
@@ -877,9 +822,7 @@ elif menu == "📊 Analisis Data":
 
 elif menu == "ℹ️ Tentang Model":
 
-    st.header(
-        "ℹ️ Informasi Model Machine Learning"
-    )
+    st.header("ℹ️ Informasi Model Machine Learning")
 
     st.write(
         "Aplikasi menggunakan algoritma Random Forest "
@@ -891,21 +834,15 @@ elif menu == "ℹ️ Tentang Model":
     col1, col2, col3 = st.columns(3)
 
     with col1:
-
-        st.metric(
-            "Algoritma",
-            "Random Forest"
-        )
+        st.metric("Algoritma", "Random Forest")
 
     with col2:
-
         st.metric(
             "Data Training",
             metadata.get("train_rows", 0)
         )
 
     with col3:
-
         st.metric(
             "Data Testing",
             metadata.get("test_rows", 0)
@@ -915,7 +852,7 @@ elif menu == "ℹ️ Tentang Model":
 
     st.subheader("📊 Hasil Evaluasi Model")
 
-    accuracy = metadata.get("accuracy", 0)
+    accuracy = float(metadata.get("accuracy", 0))
 
     st.metric(
         "Accuracy",
@@ -923,7 +860,7 @@ elif menu == "ℹ️ Tentang Model":
     )
 
     st.progress(
-        max(0.0, min(1.0, float(accuracy)))
+        max(0.0, min(1.0, accuracy))
     )
 
     st.caption(
@@ -978,9 +915,7 @@ elif menu == "ℹ️ Tentang Model":
                 metric_columns
             ]
 
-            st.subheader(
-                "📈 Visualisasi Evaluasi"
-            )
+            st.subheader("📈 Visualisasi Evaluasi")
 
             st.bar_chart(class_metrics)
 
@@ -994,10 +929,7 @@ elif menu == "ℹ️ Tentang Model":
 
         st.subheader("Confusion Matrix")
 
-        classes = metadata.get(
-            "classes",
-            []
-        )
+        classes = metadata.get("classes", [])
 
         if len(classes) == len(matrix):
 
@@ -1026,7 +958,6 @@ elif menu == "ℹ️ Tentang Model":
     st.subheader("📚 Fitur yang Digunakan")
 
     for fitur in FEATURES:
-
         st.write(f"✓ {fitur}")
 
     st.markdown("---")
